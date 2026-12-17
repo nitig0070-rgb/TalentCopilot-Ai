@@ -51,12 +51,16 @@ api.interceptors.response.use(
         window.dispatchEvent(new Event('talentpilot:unauthorized'));
       }
     }
-    const details = err?.response?.data?.details;
-    const message =
-      (Array.isArray(details) && details.length > 0 ? details.join('; ') : null) ||
-      err?.response?.data?.error ||
-      err.message ||
-      'Network request failed';
+    const { details, error } = err.response?.data ?? {};
+    const detailText = Array.isArray(details)
+      ? details.map((item) => typeof item === 'string' ? item : item?.message)
+          .filter((item) => typeof item === 'string').join('; ')
+      : '';
+    const message = status === 404 && ['/auth/register', '/auth/login'].includes(reqUrl)
+      ? 'The sign-in service is unavailable. Please try again later.'
+      : [detailText, error, error?.message, err.message].find(
+          (value) => typeof value === 'string' && value.trim()
+        ) || 'Network request failed';
     return Promise.reject(new Error(message));
   }
 );
